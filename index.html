@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>English Coach</title>
+<style>
+  :root {
+    --bg: #EDF4F1;
+    --text: #183B32;
+    --primary: #176454;
+    --primary-hover: #12503f;
+    --muted: #527065;
+    --border: #AABDB5;
+    --card: #FFFFFF;
+    --user-bubble: #DCEDE6;
+    --coach-bubble: #F4F8F6;
+    --error: #A33A2B;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  header { margin: 8px 0 18px; }
+  h1 { margin: 0; font-size: 1.9rem; letter-spacing: -0.01em; }
+  .tagline {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(24, 59, 50, 0.06);
+  }
+  details summary {
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: "▾"; color: var(--muted); transition: transform .2s; }
+  details[open] summary::after { transform: rotate(180deg); }
+  details summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 6px; }
+  .hint { color: var(--muted); font-size: 0.88rem; margin: 10px 0 8px; }
+  .saved { color: var(--muted); font-size: 0.8rem; min-height: 1.2em; margin-top: 6px; }
+  textarea {
+    width: 100%;
+    font: inherit;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    resize: vertical;
+    background: #fff;
+  }
+  textarea:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+  #chat {
+    min-height: 220px;
+    max-height: 45vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 4px;
+  }
+  .msg {
+    border-radius: 12px;
+    padding: 10px 14px;
+    max-width: 88%;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .msg .label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .msg.user { background: var(--user-bubble); align-self: flex-end; }
+  .msg.coach { background: var(--coach-bubble); align-self: flex-start; border: 1px solid #E2ECE7; }
+  .msg.error { background: #FBEDEA; color: var(--error); align-self: center; font-size: 0.9rem; }
+  .typing span {
+    display: inline-block; width: 6px; height: 6px; margin-right: 3px;
+    border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: .2s; }
+  .typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+    align-items: center;
+  }
+  button {
+    font: inherit;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 10px 16px;
+    border: 1px solid var(--primary);
+    cursor: pointer;
+    min-height: 44px;
+    transition: background .15s, opacity .15s;
+  }
+  button.primary { background: var(--primary); color: #fff; }
+  button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  button.secondary { background: #fff; color: var(--primary); }
+  button.secondary:hover:not(:disabled) { background: #F1F7F4; }
+  button.listening { background: #B8432F; border-color: #B8432F; color: #fff; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  #status {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 0.88rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #status::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%; background: #5FA88F;
+  }
+  #status.busy::before { background: #E0A43A; }
+  #status.err { color: var(--error); }
+  #status.err::before { background: var(--error); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (max-width: 520px) {
+    main { padding: 14px; }
+    h1 { font-size: 1.6rem; }
+    .msg { max-width: 95%; }
+    .actions button { flex: 1 1 auto; }
+    #status { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>English Coach</h1>
+    <p class="tagline">Your personal speaking partner · V1</p>
+  </header>
+
+  <details class="card" id="settings">
+    <summary>Customize your coach</summary>
+    <p class="hint">Tell the coach how to behave: personality, level, correction style, goals. Saved automatically in this browser.</p>
+    <label for="prefs" class="sr-only">Custom instructions</label>
+    <textarea id="prefs" rows="5" placeholder="Act like my friendly English-speaking partner. I am a Bengali speaker. Help me improve my spoken English and international client communication. Correct my important mistakes politely. Use simple English initially and gradually increase the difficulty. Explain in Bengali whenever I request it."></textarea>
+    <div class="saved" id="savedNote" aria-live="polite"></div>
+  </details>
+
+  <section class="card" aria-label="Conversation">
+    <div id="chat" role="log" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-label="Message input">
+    <label for="input" class="sr-only">Your message</label>
+    <textarea id="input" rows="3" placeholder="Speak or type in English"></textarea>
+    <div class="actions">
+      <button id="speakBtn" class="secondary" type="button" aria-pressed="false">🎙 Speak</button>
+      <button id="sendBtn" class="primary" type="button">Send</button>
+      <button id="stopBtn" class="secondary" type="button">Stop Voice</button>
+      <span id="status" role="status">Ready</span>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const GREETING = "Hey! What would you like to talk about today?";
+  const PREFS_KEY = "coachPrefs";
+  const MAX_HISTORY = 12;
+  const MAX_CHARS = 4000;
+
+  const $ = (id) => document.getElementById(id);
+  const chatEl = $("chat"), inputEl = $("input"), prefsEl = $("prefs");
+  const speakBtn = $("speakBtn"), sendBtn = $("sendBtn"), stopBtn = $("stopBtn");
+  const statusEl = $("status"), savedNote = $("savedNote");
+
+  // Session-only history (cleared on refresh). Greeting is included as context.
+  const history = [{ role: "assistant", content: GREETING }];
+  let sending = false;
+  let listening = false;
+
+  // ---------- Status ----------
+  function setStatus(text, kind = "") {
+    statusEl.textContent = text;
+    statusEl.className = kind;
+  }
+
+  // ---------- Chat rendering ----------
+  function addMessage(role, text) {
+    const div = document.createElement("div");
+    div.className = "msg " + role;
+    if (role !== "error") {
+      const label = document.createElement("span");
+      label.className = "label";
+      label.textContent = role === "user" ? "You" : "Coach";
+      div.appendChild(label);
+    }
+    div.appendChild(document.createTextNode(text));
+    chatEl.appendChild(div);
+    scrollDown();
+    return div;
+  }
+  function addTyping() {
+    const div = document.createElement("div");
+    div.className = "msg coach typing";
+    div.innerHTML = '<span class="label">Coach</span><span></span><span></span><span></span>';
+    div.setAttribute("aria-label", "Coach is thinking");
+    chatEl.appendChild(div);
+    scrollDown();
+    return div;
+  }
+  function scrollDown() { chatEl.scrollTop = chatEl.scrollHeight; }
+
+  // ---------- Preferences (localStorage) ----------
+  function loadPrefs() {
+    try { prefsEl.value = localStorage.getItem(PREFS_KEY) || ""; } catch (_) {}
+  }
+  let saveTimer;
+  prefsEl.addEventListener("input", () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(PREFS_KEY, prefsEl.value);
+        savedNote.textContent = "Saved ✓";
+        setTimeout(() => (savedNote.textContent = ""), 1500);
+      } catch (_) {
+        savedNote.textContent = "Could not save (storage blocked).";
+      }
+    }, 400);
+  });
+
+  // ---------- Text-to-Speech ----------
+  const tts = "speechSynthesis" in window ? window.speechSynthesis : null;
+  let voice = null;
+  function pickVoice() {
+    if (!tts) return;
+    const voices = tts.getVoices();
+    voice = voices.find(v => v.lang === "en-US" && /Google|Natural|Samantha|Aria|Jenny/i.test(v.name))
+         || voices.find(v => v.lang === "en-US")
+         || voices.find(v => v.lang && v.lang.startsWith("en"))
+         || null;
+  }
+  if (tts) {
+    pickVoice();
+    tts.onvoiceschanged = pickVoice;
+  }
+  function speak(text) {
+    if (!tts) return;
+    tts.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    if (voice) u.voice = voice;
+    u.rate = 1;
+    tts.speak(u);
+  }
+  function stopVoice() { if (tts) tts.cancel(); }
+  stopBtn.addEventListener("click", stopVoice);
+  if (!tts) { stopBtn.disabled = true; stopBtn.title = "Speech playback not supported in this browser"; }
+
+  // ---------- Sending ----------
+  async function send(raw) {
+    const text = (raw ?? inputEl.value).trim();
+    if (!text || sending) return;            // empty / duplicate guard
+    sending = true;
+    sendBtn.disabled = true;
+    speakBtn.disabled = true;
+    stopVoice();
+
+    inputEl.value = "";
+    const userBubble = addMessage("user", text);
+    const typing = addTyping();
+    setStatus("Thinking…", "busy");
+
+    const payload = {
+      message: text.slice(0, MAX_CHARS),
+      instructions: prefsEl.value.trim(),
+      history: history.slice(-MAX_HISTORY).map(m => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) })),
+    };
+
+    try {
+      const res = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      let data = {};
+      try { data = await res.json(); } catch (_) {}
+      if (!res.ok) {
+        const msg = typeof data.detail === "string" ? data.detail : "Request failed (" + res.status + ").";
+        throw new Error(msg);
+      }
+      typing.remove();
+      history.push({ role: "user", content: text });
+      history.push({ role: "assistant", content: data.reply });
+      addMessage("coach", data.reply);
+      setStatus("Ready");
+      speak(data.reply);
+    } catch (err) {
+      typing.remove();
+      // Remove the optimistic user bubble and restore the unsent text.
+      userBubble.remove();
+      if (!inputEl.value) inputEl.value = text;
+      const msg = err instanceof TypeError
+        ? "Network problem. Check your connection and try again."
+        : err.message;
+      addMessage("error", msg);
+      setStatus("Request Failed", "err");
+    } finally {
+      sending = false;
+      sendBtn.disabled = false;
+      speakBtn.disabled = !recognition;
+      inputEl.focus();
+    }
+  }
+
+  sendBtn.addEventListener("click", () => send());
+  inputEl.addEventListener("keydown", (e) => {
+    // Enter sends; Shift+Enter makes a new line.
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      send();
+    }
+  });
+
+  // ---------- Speech-to-Text ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  if (SR) {
+    recognition = new SR();
+    recognition.lang = "en-US";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+
+    let finalText = "";
+    let hadError = false;
+
+    recognition.onstart = () => {
+      listening = true; finalText = ""; hadError = false;
+      speakBtn.classList.add("listening");
+      speakBtn.setAttribute("aria-pressed", "true");
+      speakBtn.textContent = "■ Stop";
+      setStatus("Listening…", "busy");
+    };
+    recognition.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalText += t; else interim += t;
+      }
+      inputEl.value = (finalText + interim).trim();
+    };
+    recognition.onerror = (e) => {
+      hadError = true;
+      const map = {
+        "not-allowed": "Microphone permission denied. Allow mic access or type instead.",
+        "service-not-allowed": "Microphone permission denied. Allow mic access or type instead.",
+        "no-speech": "No speech detected. Try again.",
+        "audio-capture": "No microphone found.",
+        "network": "Speech service network error. Type instead.",
+        "aborted": "",
+      };
+      const msg = e.error in map ? map[e.error] : "Voice recognition error: " + e.error;
+      if (msg) addMessage("error", msg);
+      setStatus("Microphone Error", "err");
+    };
+    recognition.onend = () => {
+      listening = false;
+      speakBtn.classList.remove("listening");
+      speakBtn.setAttribute("aria-pressed", "false");
+      speakBtn.textContent = "🎙 Speak";
+      const text = finalText.trim() || inputEl.value.trim();
+      if (!hadError && text) {
+        send(text);                        // auto-submit after recognition
+      } else if (!hadError) {
+        setStatus("Ready");
+      }
+    };
+
+    speakBtn.addEventListener("click", () => {
+      if (sending) return;
+      if (listening) { recognition.stop(); return; }
+      stopVoice();
+      inputEl.value = "";
+      try { recognition.start(); }
+      catch (_) { /* already started */ }
+    });
+  } else {
+    speakBtn.disabled = true;
+    speakBtn.title = "Speech recognition unavailable";
+    addMessage("error", "Speech recognition unavailable. Type instead.");
+  }
+
+  // ---------- Init ----------
+  loadPrefs();
+  addMessage("coach", GREETING);
+  setStatus("Ready");
+})();
+</script>
+</body>
+</html>
